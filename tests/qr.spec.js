@@ -39,6 +39,8 @@ test('PNG and SVG preserve the full URL without network access', async ({ page, 
   const link = 'https://example.org/كتب/مقدمة?item=7&lang=ar&ref=one%2Ftwo#section-2'
   await page.goto('/')
   await expect(page.locator('figcaption')).toHaveText('Sample QR code')
+  // WebKit can request the Arabic font after the page load event.
+  await page.evaluate(() => document.fonts.ready)
   const requests = []
   page.on('request', request => {
     if (request.url().startsWith('http')) requests.push(request.url())
