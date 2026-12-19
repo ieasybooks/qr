@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#faf9f6">
+    <title data-ar="أنشئ رمز QR | الكتب المُيسّرة">QR Code Generator | EasyBooks</title>
+    <meta name="description" content="Make a permanent QR code for any link in your browser. Download a PNG or SVG for free.">
+    <link rel="canonical" href="https://qr.ieasybooks.com/">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/" aria-label="Homepage" data-ar-label="الصفحة الرئيسية">
+        <img src="/easybooks.svg" width="36" height="41" alt="">
+        <span data-ar="الكتب المُيسّرة">EasyBooks</span>
+      </a>
+      <button type="button" id="language">
+        <i class="globe" aria-hidden="true"></i>
+        <span lang="ar">العربية</span>
+      </button>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>
+          <span lang="en"><mark>QR code</mark> generator</span>
+          <span lang="ar">أنشئ <mark>رمز <bdi>QR</bdi></mark></span>
+        </h1>
+        <p data-ar="حوّل أي رابط إلى رمز لا تنتهي صلاحيته.">Turn any link into a QR code that never expires.</p>
+      </div>
+      <form novalidate autocomplete="off">
+        <div class="destination">
+          <label for="url" data-ar="الرابط">Website URL</label>
+          <div class="input-box">
+            <i class="link" aria-hidden="true"></i>
+            <input type="url" id="url" name="url" dir="ltr" placeholder="example.com" required
+                   inputmode="url" spellcheck="false" autocapitalize="none" aria-describedby="url-error">
+            <button type="button" id="paste">
+              <i class="clipboard" aria-hidden="true"></i>
+              <span data-ar="لصق">Paste</span>
+            </button>
+            <button type="button" id="clear" aria-label="Clear URL" data-ar-label="مسح الرابط" hidden>
+              <i class="clear" aria-hidden="true"></i>
+            </button>
+          </div>
+          <p class="error" id="url-error" role="alert"></p>
+        </div>
+
+        <div class="pad">
+          <figure class="ticket">
+            <img id="preview" alt="" width="260" height="260">
+            <figcaption dir="auto" aria-live="polite"></figcaption>
+          </figure>
+        </div>
+
+        <fieldset class="ink">
+          <legend data-ar="لون الرمز">Code color</legend>
+          <div class="palette">
+            <input type="radio" name="ink" value="#1c1b19" aria-label="Black" data-ar-label="أسود" checked>
+            <input type="radio" name="ink" value="#2854cf" aria-label="Blue" data-ar-label="أزرق">
+            <input type="radio" name="ink" value="#087c65" aria-label="Green" data-ar-label="أخضر">
+            <input type="radio" name="ink" value="#7740bd" aria-label="Purple" data-ar-label="بنفسجي">
+            <input type="radio" name="ink" value="#bf3159" aria-label="Pink" data-ar-label="وردي">
+            <input type="radio" name="ink" value="#bc4b16" aria-label="Orange" data-ar-label="برتقالي">
+            <label class="picker">
+              <i class="plus" aria-hidden="true"></i>
+              <input type="color" name="custom" value="#18475e" aria-label="Custom color" data-ar-label="لون مخصّص"
+                     aria-describedby="color-error">
+            </label>
+          </div>
+          <p class="error" id="color-error" role="alert"></p>
+        </fieldset>
+
+        <fieldset class="format">
+          <legend data-ar="صيغة الملف">File format</legend>
+          <div class="formats">
+            <label>
+              <input type="radio" name="format" value="png" checked>
+              <i class="photo" aria-hidden="true"></i>
+              PNG
+            </label>
+            <label>
+              <input type="radio" name="format" value="svg">
+              <i class="vector" aria-hidden="true"></i>
+              SVG
+            </label>
+          </div>
+        </fieldset>
+        <div class="action">
+          <button type="submit">
+            <i class="download" aria-hidden="true"></i>
+            <span data-ar="تنزيل الرمز">Download QR code</span>
+          </button>
+          <p class="error" id="download-error" role="alert"></p>
+        </div>
+      </form>
+      <p class="privacy">
+        <i class="lock" aria-hidden="true"></i>
+        <span data-ar="يبقى رابطك على جهازك.">Your link stays on your device.</span>
+      </p>
+      <noscript>Enable JavaScript to create a QR code. فعّل جافاسكربت لإنشاء رمز QR.</noscript>
+    </main>
+    <footer>
+      <a href="https://ieasybooks.com/en/" id="about" data-ar="الكتب المُيسّرة">EasyBooks</a>
+      <a href="https://github.com/ieasybooks/qr">
+        <span data-ar="المصدر على GitHub">View on GitHub</span>
+        <i class="external" aria-hidden="true"></i>
+      </a>
+    </footer>
+  </body>
+</html>
