@@ -10,19 +10,29 @@ async function scanDownload(page, format) {
   expect(download.suggestedFilename()).toBe(`qr-code.${format}`)
   const file = await readFile(await download.path())
   const mime = format === 'svg' ? 'image/svg+xml' : 'image/png'
+  return scanImage(page, file, mime, 2048, 2048)
+}
+
+async function scanImage(page, file, mime, width, height) {
   const pixels = await page.evaluate(async source => {
     const image = new Image()
     image.src = source
     await image.decode()
     const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 512
+    const scale = Math.min(1, 800 / image.naturalWidth)
+    canvas.width = Math.round(image.naturalWidth * scale)
+    canvas.height = Math.round(image.naturalHeight * scale)
     const context = canvas.getContext('2d')
-    context.drawImage(image, 0, 0, 512, 512)
-    const rgba = context.getImageData(0, 0, 512, 512).data
-    return { width: image.naturalWidth, height: image.naturalHeight, rgba: new Uint8Array(rgba.buffer).toBase64() }
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data
+    return {
+      size: [image.naturalWidth, image.naturalHeight],
+      width: canvas.width, height: canvas.height,
+      rgba: new Uint8Array(rgba.buffer).toBase64(),
+    }
   }, `data:${mime};base64,${file.toString('base64')}`)
-  expect([pixels.width, pixels.height]).toEqual([2048, 2048])
-  return jsQR(new Uint8ClampedArray(Buffer.from(pixels.rgba, 'base64')), 512, 512)?.data
+  expect(pixels.size).toEqual([width, height])
+  return jsQR(new Uint8ClampedArray(Buffer.from(pixels.rgba, 'base64')), pixels.width, pixels.height)?.data
 }
 
 test('PNG and SVG preserve the full URL without network access', async ({ page, context }) => {
@@ -49,6 +59,8 @@ test('phone layout mirrors and translates without losing the QR code', async ({ 
   const input = page.locator('#url')
   await input.fill('مثال.إختبار/كتاب')
   await page.locator('#language').click()
+  await expect(page).toHaveURL('/ar/')
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://qr.ieasybooks.com/og/ar.png')
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
   await expect(input).toHaveAttribute('dir', 'ltr')
@@ -99,4 +111,51 @@ test('paste, custom color contrast, and clear', async ({ page }) => {
   await page.locator('#clear').click()
   await expect(page.locator('#url')).toHaveValue('')
   await expect(page.locator('#paste')).toBeVisible()
+})
+
+test.describe('link previews without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+
+  for (const lang of ['ar', 'en']) {
+    test(`${lang} serves localized Open Graph and X tags`, async ({ page }) => {
+      await page.goto(`/${lang}/`)
+      const meta = key => page.locator(`meta[property="${key}"], meta[name="${key}"]`).getAttribute('content')
+      const url = `https://qr.ieasybooks.com/${lang}/`
+      const image = `https://qr.ieasybooks.com/og/${lang}.png`
+      await expect(page.locator('html')).toHaveAttribute('lang', lang)
+      await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', url)
+      expect(await meta('og:url')).toBe(url)
+      expect(await meta('og:locale')).toBe(lang === 'ar' ? 'ar_SA' : 'en_US')
+      expect(await meta('og:title')).toMatch(lang === 'ar' ? /أنشئ رمز/ : /QR Code Generator/)
+      expect(await meta('og:description')).toBe(await meta('description'))
+      expect(await meta('og:image')).toBe(image)
+      expect(await meta('twitter:card')).toBe('summary_large_image')
+      for (const field of ['title', 'description', 'image', 'image:alt']) {
+        expect(await meta('twitter:' + field)).toBe(await meta('og:' + field))
+      }
+    })
+  }
+})
+
+test('each published card scans back to its own language', async ({ page, request }) => {
+  for (const lang of ['ar', 'en']) {
+    const response = await request.get(`/og/${lang}.png`)
+    expect(response.headers()['content-type']).toContain('image/png')
+    expect(await scanImage(page, await response.body(), 'image/png', 1200, 630))
+      .toBe(`https://qr.ieasybooks.com/${lang}/`)
+  }
+})
+
+test('shared links override the saved language, and the switch keeps form data private', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('language', 'ar'))
+  await page.goto('/')
+  await expect(page).toHaveURL('/ar/')
+  await page.goto('/en/')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await page.locator('#url').fill('https://example.com/private')
+  await page.locator('#language').click()
+  await page.locator('#language').click()
+  await expect(page).toHaveURL('/en/')
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', 'https://qr.ieasybooks.com/en/')
+  await expect(page.locator('#url')).toHaveValue('https://example.com/private')
 })

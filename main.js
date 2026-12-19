@@ -1,4 +1,5 @@
 import { renderSVG } from 'uqr'
+import { metadata } from './social.js'
 
 const form = document.querySelector('form')
 const { url, ink, custom, format } = form.elements
@@ -13,14 +14,31 @@ const downloadError = document.querySelector('#download-error')
 const sample = 'https://ieasybooks.com'
 const size = 2048
 
-let locale = navigator.language.startsWith('ar') ? 'ar' : 'en'
-try {
-  locale = localStorage.getItem('language') || locale
-} catch { /* Language switching also works without storage. */ }
+function initialLanguage() {
+  const path = location.pathname.split('/')[1]
+  if (path === 'ar' || path === 'en') return path
+  try {
+    const saved = localStorage.getItem('language')
+    if (saved === 'ar' || saved === 'en') return saved
+  } catch { /* Language switching also works without storage. */ }
+  return navigator.language.startsWith('ar') ? 'ar' : 'en'
+}
 
+let locale = initialLanguage()
 const text = (en, ar) => locale === 'ar' ? ar : en
 
 function translate() {
+  const path = `/${locale}/`
+  if (location.pathname !== path) {
+    history.replaceState(history.state, '', path + location.search + location.hash)
+  }
+  const tags = metadata(locale)
+  document.title = tags['og:title']
+  document.querySelector('link[rel=canonical]').href = tags['og:url']
+  for (const [key, value] of Object.entries(tags)) {
+    document.querySelector(`meta[property="${key}"], meta[name="${key}"]`).content = value
+  }
+  document.querySelector('.brand').href = path
   document.documentElement.lang = locale
   document.documentElement.dir = text('ltr', 'rtl')
   for (const node of document.querySelectorAll('[data-ar]')) {
